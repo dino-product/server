@@ -491,23 +491,15 @@ class WorkCommandApiIntegrationTest extends ScheduleApiTestSupport {
         }
 
         @Test
-        @DisplayName("등록자가 아닌 직원이면 403 SCHEDULE-005이고 바꾸지 않으며, 등록자 본인인 직원은 수정한다")
-        void allowsOnlyRegistrarAmongStaff() throws Exception {
+        @DisplayName("등록자가 아닌 직원도 수정한다")
+        void allowsStaffWhoDidNotRegister() throws Exception {
             Organization organization = organization();
             long workId = registeredWork(organization);
             long staff = account();
             staffMembership(organization.id(), staff);
 
-            update(staff, organization.id(), workId, Map.of("name", "보일러 점검"))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("SCHEDULE-005"));
-            assertThat(stored(organization, workId).name()).isEqualTo("대기 작업");
-
-            long ownWorkId = createdId(
-                    create(staff, organization.id(), Map.of("name", "직원 작업")).andExpect(status().isOk()));
-            update(staff, organization.id(), ownWorkId, Map.of("name", "보일러 점검"))
-                    .andExpect(status().isNoContent());
-            assertThat(stored(organization, ownWorkId).name()).isEqualTo("보일러 점검");
+            update(staff, organization.id(), workId, Map.of("name", "보일러 점검")).andExpect(status().isNoContent());
+            assertThat(stored(organization, workId).name()).isEqualTo("보일러 점검");
         }
 
         @Test
@@ -679,26 +671,29 @@ class WorkCommandApiIntegrationTest extends ScheduleApiTestSupport {
         }
 
         @Test
-        @DisplayName("대기함 작업은 등록자가 아닌 직원도 배정하지만, 배정된 작업을 옮기거나 해제하면 403 SCHEDULE-005다")
-        void letsStaffAssignBacklogOnly() throws Exception {
+        @DisplayName("등록자가 아닌 직원도 대기함 작업을 배정하고, 배정된 작업을 옮기거나 해제하지만, 취소는 403 SCHEDULE-005다")
+        void letsStaffWhoDidNotRegisterChangeAssignment() throws Exception {
             Organization organization = organization();
             long workId = registeredWork(organization);
             long staff = account();
             staffMembership(organization.id(), staff);
             activeTechnician(organization, 12L);
+            Instant moved = START.plus(Duration.ofHours(3));
 
             change(staff, organization.id(), workId, assignment(12L, START, 120, false))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.result.applied").value(true));
-
-            change(staff, organization.id(), workId, assignment(12L, START.plus(Duration.ofHours(3)), 120, false))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("SCHEDULE-005"));
-            unassign(staff, organization.id(), workId)
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.code").value("SCHEDULE-005"));
+            change(staff, organization.id(), workId, assignment(12L, moved, 120, false))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.result.applied").value(true));
             assertThat(stored(organization, workId).schedule())
-                    .contains(new WorkSchedule(new TechnicianId(12L), START, Duration.ofHours(2)));
+                    .contains(new WorkSchedule(new TechnicianId(12L), moved, Duration.ofHours(2)));
+
+            cancel(staff, organization.id(), workId, Map.of("reason", "CUSTOMER_REQUEST"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("SCHEDULE-005"));
+            unassign(staff, organization.id(), workId).andExpect(status().isNoContent());
+            assertThat(stored(organization, workId).status()).isEqualTo(WorkStatus.REGISTERED);
         }
 
         @Test

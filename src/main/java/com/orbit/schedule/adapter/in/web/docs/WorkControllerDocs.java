@@ -74,7 +74,6 @@ public interface WorkControllerDocs {
                     + "입력 규칙 위반(현장 사진 7장 이상, 빈·500자 넘는 식별자 포함)은 SCHEDULE-003, 본문 형식 오류(목록에 없는 결제 방식 등)는 COMMON-400, "
                     + "작업 유형을 바꿀 때 그 조직에서 선택할 수 없는 유형이면 SCHEDULE-014입니다. "
                     + "요청자가 그 조직의 구성원이 아니면 SCHEDULE-004, 기사면 SCHEDULE-005, "
-                    + "등록자 본인·총관리자가 아닌 직원이면 SCHEDULE-005, "
                     + "작업이 없거나 다른 조직의 작업이면 SCHEDULE-001입니다. "
                     + "같은 작업을 동시에 바꾼 다른 요청과 저장이 겹치면 서버가 최신 상태로 한 번 다시 처리하고, 그래도 겹치면 SCHEDULE-016(다시 조회 뒤 재시도)입니다.",
             security = @SecurityRequirement(name = "Bearer Authentication"))

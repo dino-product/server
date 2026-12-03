@@ -35,7 +35,7 @@ import com.orbit.schedule.domain.WorkStatus;
 
 /**
  * 기존 작업을 바꾸는 유즈케이스가 공통 오류 순서(schedule 지침)의 앞부분 — 계정 → 조직 식별자 → 구성원 → 요청자 종류(관리자) → 작업 식별자 → 작업 조회
- * → (등록자 본인·총관리자만 하는 변경에 한해) 등록자 본인·총관리자 권한 — 을 같게 지키는지 확인한다. 유즈케이스별 규칙은 각 서비스 테스트가 다룬다.
+ * → (취소에 한해) 등록자 본인·총관리자 권한 — 을 같게 지키는지 확인한다. 유즈케이스별 규칙은 각 서비스 테스트가 다룬다.
  */
 @DisplayName("작업 변경 유즈케이스 공통 오류 순서")
 class ManagedWorkCommandRulesTest {
@@ -115,10 +115,36 @@ class ManagedWorkCommandRulesTest {
                                 null))));
     }
 
-    /** 등록자 본인·총관리자만 하는 변경. 배정된 작업(수락대기)이면 배정 변경(통합)도 재배정·일정 변경이라 여기에 든다. */
+    /** 등록자가 아닌 직원도 하는 변경. 배정된 작업(수락대기)이면 배정 변경(통합)은 재배정·일정 변경이다. */
+    static Stream<UseCase> anyStaffUseCases() {
+        return useCasesNamed("기본정보 수정", "재배정", "배정 변경(통합)", "일정 변경", "배정 해제");
+    }
+
+    /** 등록자 본인·총관리자만 하는 변경. */
     static Stream<UseCase> registrarOrOwnerUseCases() {
-        Set<String> names = Set.of("기본정보 수정", "재배정", "배정 변경(통합)", "일정 변경", "배정 해제", "취소");
-        return useCases().filter(useCase -> names.contains(useCase.name()));
+        return useCasesNamed("취소");
+    }
+
+    /** 배정된 작업(수락대기)에 할 수 있는 모든 변경. */
+    static Stream<UseCase> assignedWorkUseCases() {
+        return Stream.concat(anyStaffUseCases(), registrarOrOwnerUseCases());
+    }
+
+    private static Stream<UseCase> useCasesNamed(String... names) {
+        Set<String> wanted = Set.of(names);
+        return useCases().filter(useCase -> wanted.contains(useCase.name()));
+    }
+
+    @ParameterizedTest
+    @MethodSource("anyStaffUseCases")
+    @DisplayName("등록자가 아닌 직원도 다른 직원이 등록한 작업에 할 수 있다")
+    void allowsStaffForWorkOfOtherRegistrar(UseCase useCase) {
+        fixture.givenManager(ActorRole.STAFF);
+        WorkId id = fixture.givenWork(WorkStatus.PENDING_ACCEPT);
+
+        useCase.invoke(fixture, new Request(ACCOUNT_ID, ORGANIZATION_ID.value(), id.value(), true));
+
+        assertThat(fixture.workRepository.saved()).hasSize(1);
     }
 
     @ParameterizedTest
@@ -151,7 +177,7 @@ class ManagedWorkCommandRulesTest {
     }
 
     @ParameterizedTest
-    @MethodSource("registrarOrOwnerUseCases")
+    @MethodSource("assignedWorkUseCases")
     @DisplayName("등록자 본인인 직원은 할 수 있다")
     void allowsRegistrarStaff(UseCase useCase) {
         fixture.givenRegistrarStaff();
@@ -163,7 +189,7 @@ class ManagedWorkCommandRulesTest {
     }
 
     @ParameterizedTest
-    @MethodSource("registrarOrOwnerUseCases")
+    @MethodSource("assignedWorkUseCases")
     @DisplayName("총관리자는 다른 직원이 등록한 작업에도 할 수 있다")
     void allowsOwnerForWorkOfOtherRegistrar(UseCase useCase) {
         fixture.givenManager(ActorRole.OWNER);

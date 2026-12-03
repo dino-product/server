@@ -60,7 +60,6 @@ public class UpdateWorkDetailsTransaction {
         ManagerActor actor =
                 OrganizationActors.requireManager(loadActorPort, command.accountId(), command.organizationId());
         Work work = OrganizationWorks.require(workRepository, actor.organizationId(), command.workId());
-        OrganizationActors.requireRegistrarOrOwner(actor, work);
         Optional<WorkTypeId> workTypeBefore = work.workType();
 
         // 요청 값(공통 순서 5번)을 사진 확인 결과까지 모두 알린 뒤에 상태(6번)를 본다. 상태는 changeDetails가 확인한다.

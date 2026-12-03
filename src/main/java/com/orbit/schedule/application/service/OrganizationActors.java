@@ -14,7 +14,7 @@ import com.orbit.shared.error.BusinessException;
 
 /**
  * 요청자를 조직·요청자 종류 수준에서 확인하는 공통 절차. 작업 조회와 입력 검증보다 먼저 호출해, 조직의 활성 요청자가 아니거나 종류가 맞지 않는 요청에 작업 존재 여부나
- * 입력 오류가 드러나지 않게 한다. 기사가 그 작업의 담당인지는 작업을 찾은 뒤 따로 확인한다. 예외로 등록자 본인·총관리자 확인({@link
+ * 입력 오류가 드러나지 않게 한다. 기사가 그 작업의 담당인지는 작업을 찾은 뒤 따로 확인한다. 예외로 취소의 등록자 본인·총관리자 확인({@link
  * #requireRegistrarOrOwner})은 작업을 찾은 뒤, 입력 검증 전에 호출한다. 확인 순서:
  *
  * <ol>
@@ -38,18 +38,13 @@ final class OrganizationActors {
     }
 
     /**
-     * 기본정보 수정·취소·리스케줄·재배정·배정 해제는 그 작업의 등록자 본인이나 총관리자만 한다. 다른 직원이면 403(SCHEDULE-005). 작업을 찾은 뒤, 입력·상태
-     * 검증보다 먼저 호출한다(권한이 없는 요청에 입력·상태 오류를 드러내지 않는다).
+     * 작업 취소는 그 작업의 등록자 본인이나 총관리자만 한다. 다른 직원이면 403(SCHEDULE-005). 작업을 찾은 뒤, 입력·상태 검증보다 먼저 호출한다(권한이 없는 요청에
+     * 입력·상태 오류를 드러내지 않는다). 기본정보 수정·배정·리스케줄·재배정·배정 해제는 조직의 관리자 누구나 하므로 부르지 않는다.
      */
     static void requireRegistrarOrOwner(ManagerActor manager, Work work) {
-        if (!isRegistrarOrOwner(manager, work)) {
+        if (manager.role() != ActorRole.OWNER && !work.registrarId().equals(manager.membershipId())) {
             throw new BusinessException(ScheduleErrorCode.ACTION_NOT_ALLOWED);
         }
-    }
-
-    /** {@link #requireRegistrarOrOwner}가 통과시키는 요청자인지. */
-    static boolean isRegistrarOrOwner(ManagerActor manager, Work work) {
-        return manager.role() == ActorRole.OWNER || work.registrarId().equals(manager.membershipId());
     }
 
     /** 수락·거절·시작·완료보고를 요청한 기사. 그 작업의 담당 기사인지는 작업을 찾은 뒤 따로 확인한다. */
