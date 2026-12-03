@@ -29,7 +29,6 @@ public interface WorkAssignmentControllerDocs {
                     + "같은 기사의 다른 변경을 기다리다 시간이 지나면 SCHEDULE-006입니다. "
                     + "대기함·수락대기·수락됨이 아닌 작업은 SCHEDULE-002, 입력 규칙 위반은 SCHEDULE-003, 본문 형식 오류는 COMMON-400입니다. "
                     + "요청자가 그 조직의 구성원이 아니면 SCHEDULE-004, 기사면 SCHEDULE-005, "
-                    + "대기함이 아닌 작업에서 등록자 본인·총관리자가 아닌 직원이면 SCHEDULE-005, "
                     + "작업이 없거나 다른 조직의 작업이면 SCHEDULE-001입니다. "
                     + "expectedVersion이 없거나 음수면 SCHEDULE-003, 화면을 본 뒤 다른 사람이 작업을 바꿨으면(버전 다름) 반영하지 않고 "
                     + "SCHEDULE-016(변경된 정보입니다)이며, 화면은 다시 조회해 최신 정보를 보여 줍니다. 반영한 뒤에는 버전이 오르므로 다시 조회합니다.",
@@ -68,7 +67,6 @@ public interface WorkAssignmentControllerDocs {
             description = "배정된 작업의 담당기사·일정을 풀어 대기함으로 돌려보냅니다. 현재 배정은 해제로 끝나고 이력은 남습니다. "
                     + "수락대기·수락됨이 아닌 작업(대기함·작업중·완료·취소)은 SCHEDULE-002입니다. "
                     + "요청자가 그 조직의 구성원이 아니면 SCHEDULE-004, 기사면 SCHEDULE-005, "
-                    + "등록자 본인·총관리자가 아닌 직원이면 SCHEDULE-005, "
                     + "작업이 없거나 다른 조직의 작업이면 SCHEDULE-001입니다. "
                     + "expectedVersion이 없거나 음수면 SCHEDULE-003, 화면을 본 뒤 다른 사람이 작업을 바꿨으면 SCHEDULE-016입니다.",
             security = @SecurityRequirement(name = "Bearer Authentication"))

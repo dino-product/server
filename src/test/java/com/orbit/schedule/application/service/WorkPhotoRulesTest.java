@@ -226,15 +226,14 @@ class WorkPhotoRulesTest {
         }
 
         @Test
-        @DisplayName("등록자도 총관리자도 아닌 직원이면 사진 확인 결과보다 403이 먼저다")
-        void permissionComesBeforePhotos() {
+        @DisplayName("등록자가 아닌 직원도 사진을 붙여 수정한다")
+        void staffWhoDidNotRegisterAttachesPhotos() {
             fixture.givenManager(ActorRole.STAFF);
             WorkId id = fixture.givenWork(WorkStatus.REGISTERED);
-            fixture.mediaFiles.givenRejected(PHOTO_1, Reason.NOT_UPLOADED);
 
-            fixture.assertRejected(
-                    () -> fixture.updateWorkDetailsService().update(update(id.value(), List.of(PHOTO_1))),
-                    ScheduleErrorCode.ACTION_NOT_ALLOWED);
+            fixture.updateWorkDetailsService().update(update(id.value(), List.of(PHOTO_1)));
+
+            assertThat(fixture.stored(id).sitePhotos()).containsExactly(PHOTO_1);
         }
 
         @Test

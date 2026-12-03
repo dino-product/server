@@ -380,9 +380,8 @@ class UpdateWorkDetailsServiceTest {
     }
 
     @Test
-    @DisplayName("트랜잭션 안에서 거부될 요청(식별자 형식 오류·등록자도 총관리자도 아님·완료된 작업)은 좌표를 찾지 않는다")
+    @DisplayName("트랜잭션 안에서 거부될 요청(식별자 형식 오류·완료된 작업)은 좌표를 찾지 않는다")
     void skipsLookupForRequestsRejectedLater() {
-        WorkId registered = fixture.givenWork(WorkStatus.REGISTERED);
         WorkId completed = fixture.givenWork(WorkStatus.COMPLETED);
         fixture.siteCoordinates.givenCoordinates("부산시", BUSAN);
 
@@ -392,11 +391,20 @@ class UpdateWorkDetailsServiceTest {
         fixture.assertRejected(
                 () -> service.update(customerCommand(completed.value(), null, null, "부산시")),
                 ScheduleErrorCode.INVALID_WORK_STATE);
-        fixture.givenManager(ActorRole.STAFF);
-        fixture.assertRejected(
-                () -> service.update(customerCommand(registered.value(), null, null, "부산시")),
-                ScheduleErrorCode.ACTION_NOT_ALLOWED);
         assertThat(fixture.siteCoordinates.lookups()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("등록자가 아닌 직원이 바꾼 주소도 좌표를 찾아 담는다")
+    void looksUpCoordinatesForStaffWhoDidNotRegister() {
+        WorkId id = fixture.givenWork(WorkStatus.REGISTERED);
+        fixture.siteCoordinates.givenCoordinates("부산시", BUSAN);
+        fixture.givenManager(ActorRole.STAFF);
+
+        service.update(customerCommand(id.value(), null, null, "부산시"));
+
+        assertThat(fixture.singleSaved().customerInfo().address().flatMap(SiteAddress::coordinates))
+                .contains(BUSAN);
     }
 
     /** 기본주소 "서울시"의 좌표를 이미 구한 등록 상태 작업. */
