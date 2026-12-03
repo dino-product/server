@@ -38,7 +38,7 @@ jobs:
           provenance: false
           tags: ${{ steps.ecr.outputs.registry }}/orbit/server:${{ github.sha }}
 
-  # infra 레포 values-dev.yaml의 이미지 태그를 커밋으로 바꾼다: dev 클러스터의 Argo CD가 감지해 배포
+  # infra 레포 envs/dev/release.yaml의 이미지 태그를 커밋으로 바꾼다: dev 런타임(지금은 k3s의 Argo CD)이 감지해 배포
   deploy:
     needs: build
     # 앱이 dev에서 뜨기 전까지는 꺼 둔다. 켜기: gh variable set DEPLOY_DEV --body true
@@ -49,7 +49,7 @@ jobs:
     permissions: {}
     env:
       TAG: ${{ needs.build.outputs.tag }}
-      VALUES: charts/orbit-server/values-dev.yaml
+      VALUES: envs/dev/release.yaml
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,5 +104,5 @@ jobs:
             else
               echo "- infra에 이미 같은 태그가 있어 커밋하지 않았습니다"
             fi
-            echo "- 이 job은 커밋까지만 합니다. Argo CD가 Git을 약 3분마다 확인해 반영하니 결과는 [Argo CD orbit-server](https://argocd.dev.orbi-t.com/applications/argocd/orbit-server)에서 확인합니다"
+            echo "- 이 job은 커밋까지만 합니다. 반영은 dev 런타임이 이 파일을 읽어서 합니다. 지금(k3s)은 Argo CD가 Git을 약 3분마다 확인하니 결과는 [Argo CD orbit-server](https://argocd.dev.orbi-t.com/applications/argocd/orbit-server)에서 확인합니다"
           } >> "$GITHUB_STEP_SUMMARY"
